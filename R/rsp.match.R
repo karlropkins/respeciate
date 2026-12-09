@@ -22,20 +22,23 @@
 #' measurements required for a match to be assessed. The larger \code{min.n},
 #' the greater the required \code{rsp} and \code{ref} profile overlap, so the
 #' better the matching confidence for paired cases but also the more likely
-#' that a sparse but relevant \code{ref} profile may be missing. The default
-#' option, \code{NULL}, is 65\% of the number of species in \code{rsp} or 6
-#' if larger.
-#' @param method Character (default 'sid * srd'), the ranking metric used to
+#' that a sparse but relevant \code{ref} profile may be ignored. The default
+#' option, \code{c(6, 0.65)}, is 65\% of the number of species in \code{rsp}
+#' or 6 if larger. (NB: min.n is forced to 3 if less to prevent ranking
+#' metrics being reported for matches with less than 3 pairings.)
+#' @param method Character (default 'srd * sid'), the ranking metric used to
 #' rank profile matches. The function calculates several matching metrics:
 #' 'pd', the Pearson's Distance (1 - Pearson's correlation coefficient),
 #' 'srd', like pd but using the Spearman Ranked data correlation coefficient,
 #' and 'sid', the Standardized Identity Distance (See References). All the
-#' metrics tend to zero for better matches, and the \code{method} can be
-#' any character string that can be evaluated from any of these, e.g.,
-#' \code{'pd'}, \code{'srd'}, \code{'sid'}, and combinations thereof.
-#' @param self.test Logical (default FALSE). The match process self-tests by adding
-#' \code{rsp} to \code{ref}, which should generate an ideal (nearness = 0) score.
-#' Setting \code{self.test} to \code{TRUE} retains this as an extra record.
+#' metrics tend to zero for better matches, and nearness is estimated
+#' using \code{method}, an character string that can be evaluated from any
+#' of these, e.g. \code{'pd'}, \code{'srd'}, \code{'sid'}, or a valid
+#' combination of these, e.g. \code{'srd * sid'}.
+#' @param self.test Logical (default FALSE). The match process self-tests by
+#' adding \code{rsp} to \code{ref}, which should generate an ideal
+#' (nearness = 0) score. Setting \code{self.test} to \code{TRUE} retains this
+#' as an extra record.
 #' @param ... Additional arguments, typically ignore but sometimes used for
 #' function development. Currently, testing \code{rm.reps} (logical) option to
 #' remove what appear to be replicate profile matches from the result set. This
@@ -250,14 +253,13 @@
 #           (one is for the eval method)
 
 rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
-                              min.n=NULL, method = "sid * srd",
+                              min.n = c(6, 0.65),
+                              method = "sid * srd",
                               self.test=FALSE, ..., output = "summary"){
 
   ####################
   #setup
   ####################
-
-  #if ref missing ???
 
   .xargs <- list(...)
 
@@ -274,19 +276,40 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
   }
   x <- data.table::as.data.table(x)
 
-  # if min.n assignment is undeclared
+  ############################
+  # testing force.pos
+  ############################
+  if("force.pos" %in% names(.xargs) && .xargs$force.pos){
+    .tmp <- min(c(min(x$.value[x$.value>0], rm=TRUE),
+                  min(ref$.value[ref$.value>0], rm=TRUE)), rm=TRUE) * 0.1
+    x$.value[x$.value==0] <- .tmp
+    ref$.value[ref$.value==0] <- .tmp
+  }
+
+  #.min.pairs
   .test <- length(unique(x$.species.id[!is.na(x$.value) & x$.value>0]))
-  if(is.null(min.n)){
-    min.n <- floor(.test*0.65)
-    if(min.n < 6){
-      min.n <- 6
+  .min.pairs <- NULL
+  if(is.numeric(min.n)){
+    if(length(min.n[min.n > 0 & min.n < 1])>0){
+      .min.pairs <- floor(.test * min.n[min.n > 0 & min.n < 1][1])
+    }
+    if(length(min.n[min.n >= 1])>0){
+      if(is.null(.min.pairs)){
+        .min.pairs <- min.n[min.n >= 1][1]
+      } else {
+        if(.min.pairs < min.n[min.n >= 1][1]){
+          .min.pairs <- min.n[min.n >= 1][1]
+        }
+      }
     }
   }
-  if(min.n < 3){
-    min.n <- 3
+  # NOT calculating stats for < 3 species pairs
+  if(is.null(.min.pairs) || .min.pairs<3){
+    .min.pairs <- 3
   }
-  if(min.n > .test){
-    stop("rsp_match_profile> min.n (" , min.n, ") exceeds species in rsp",
+  #stop if not enough overlap
+  if(.min.pairs > .test){
+    stop("rsp_match_profile> insufficients species pairs; need " , .min.pairs, "; check min.n?",
          call. = FALSE)
   }
 
@@ -301,11 +324,16 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
 
   #merge for matching
   .tmp <- data.table::rbindlist(list(x, ref), fill=TRUE)
+  if("force.pos" %in% names(.xargs) && .xargs$force.pos){
+    #don't like doing this
+    .tmp$.pc.weight <- .tmp$.value
+  }
   .tmp <- data.table::as.data.table(rsp_rescale_profile(.tmp, method=rescale))
   .tmp <-rsp_melt_wide(rsp_dcast(as.data.frame(.tmp), widen="profile.id"),
                       drop.nas=FALSE, pad=FALSE)
   .tmp <- data.table::merge.data.table(.tmp, x, by=c(".species.id", ".species"),
                                        suffixes = c(".ref", ".x"))
+
 
   #################
   # calc methods
@@ -420,12 +448,21 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
     }
   }
 
+  if("cheat" %in% names(.xargs) && .xargs$cheat){
+    return(NULL)
+  }
+
+  ###########################
+  # speed checks say
+  #    half time to here...
+  ###########################
+
   #main calculates
   .test <- as.data.frame(subset(.tmp, .profile.id.ref=="test"))$.value.x
   .tmp <- data.table::as.data.table(.tmp)
 
   if("test.output" %in% names(.xargs) && .xargs$test.output){
-    #test output (showning all metrics being tested/considered)
+    #test output (showing all metrics being tested/considered)
     .ans <- .tmp[, .(
       .profile = .profile.ref[1],
       corr = .correct(.value.ref),
@@ -450,6 +487,7 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
   }
 
   #thinking this should be do-able in data.table...
+  #   BUT doubt it'll save much time anyway...
   .ans <- as.data.frame(.ans)
   .test <- try(with(as.data.frame(.ans), eval(parse(text=method))),
                silent = TRUE)
@@ -466,7 +504,8 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
     .ans <- .ans[!duplicated(.ans$pd) & !duplicated(.ans$sid) | .ans$.profile.id.ref=="test",]
   }
 
-  .ans <- data.table::as.data.table(.ans)[n >= min.n][order(nearness)]
+  .ans <- data.table::as.data.table(.ans)[n >= .min.pairs][order(nearness)]
+
   if(self.test){
     .ans <- rbind(.ans[.profile.id.ref=="test"],
                  .ans[.profile.id.ref!="test"])
@@ -505,7 +544,7 @@ rsp_match_profile <- function(rsp, ref, matches=10, rescale=5,
   ##########################
   # this needs more thinking about/tidying
   #    check how widely we are using output
-  #    standardise use/options, so it and others are concistent...
+  #    standardise use/options, so it and others are consistent...
 
   output <- tolower(paste(output, collapse=","))
 

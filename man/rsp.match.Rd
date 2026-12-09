@@ -10,7 +10,7 @@ rsp_match_profile(
   ref,
   matches = 10,
   rescale = 5,
-  min.n = NULL,
+  min.n = c(6, 0.65),
   method = "sid * srd",
   self.test = FALSE,
   ...,
@@ -38,22 +38,24 @@ comparing \code{rsp} and profiles in \code{ref}: options 0 to 5 handled by
 measurements required for a match to be assessed. The larger \code{min.n},
 the greater the required \code{rsp} and \code{ref} profile overlap, so the
 better the matching confidence for paired cases but also the more likely
-that a sparse but relevant \code{ref} profile may be missing. The default
-option, \code{NULL}, is 65\% of the number of species in \code{rsp} or 6
-if larger.}
+that a sparse but relevant \code{ref} profile may be ignored. The default
+option, \code{c(6, 0.65)}, is 65\% of the number of species in \code{rsp}
+or 6 if larger.}
 
-\item{method}{Character (default 'sid * srd'), the ranking metric used to
+\item{method}{Character (default 'srd * sid'), the ranking metric used to
 rank profile matches. The function calculates several matching metrics:
 'pd', the Pearson's Distance (1 - Pearson's correlation coefficient),
 'srd', like pd but using the Spearman Ranked data correlation coefficient,
 and 'sid', the Standardized Identity Distance (See References). All the
-metrics tend to zero for better matches, and the \code{method} can be
-any character string that can be evaluated from any of these, e.g.,
-\code{'pd'}, \code{'srd'}, \code{'sid'}, and combinations thereof.}
+metrics tend to zero for better matches, and nearness is estimated
+using \code{method}, an character string that can be evaluated from any
+of these, e.g. \code{'pd'}, \code{'srd'}, \code{'sid'}, or a valid
+combination of these, e.g. \code{'srd * sid'}.}
 
-\item{self.test}{Logical (default FALSE). The match process self-tests by adding
-\code{rsp} to \code{ref}, which should generate an ideal (nearness = 0) score.
-Setting \code{self.test} to \code{TRUE} retains this as an extra record.}
+\item{self.test}{Logical (default FALSE). The match process self-tests by
+adding \code{rsp} to \code{ref}, which should generate an ideal
+(nearness = 0) score. Setting \code{self.test} to \code{TRUE} retains this
+as an extra record.}
 
 \item{...}{Additional arguments, typically ignore but sometimes used for
 function development. Currently, testing \code{rm.reps} (logical) option to
