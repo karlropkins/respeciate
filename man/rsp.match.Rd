@@ -40,7 +40,8 @@ the greater the required \code{rsp} and \code{ref} profile overlap, so the
 better the matching confidence for paired cases but also the more likely
 that a sparse but relevant \code{ref} profile may be ignored. The default
 option, \code{c(6, 0.65)}, is 65\% of the number of species in \code{rsp}
-or 6 if larger.}
+or 6 if larger. (NB: min.n is forced to 3 if less to prevent ranking
+metrics being reported for matches with less than 3 pairings.)}
 
 \item{method}{Character (default 'srd * sid'), the ranking metric used to
 rank profile matches. The function calculates several matching metrics:

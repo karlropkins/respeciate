@@ -1,6 +1,9 @@
 # Release Notes Version 0.4
 
-* [0.4.1]
+* [0.4.2]
+    * release 2026-12-10
+
+* [0.4.2]
     * release 2026-01-10  
     * pushed to ATMOSCHEM
     
