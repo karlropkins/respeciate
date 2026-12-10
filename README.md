@@ -114,7 +114,7 @@ Notes:
 - The nearest match to the SPECIEUROPE EU:1 profile Cement from the US
   EPA SPECIATE PM subset is SPECIATE US:4323 Cement Kiln.
 - In addition, 7/9 of the other nearest matches are similar
-  cement-related sources.  
+  cement-related sources.\
 - The nearness metrics, PD (Pearson’s Distance), SRD (Spearman Ranked
   Distance) and SID (Standardized Identity Distance), all tend to zero
   for better matches. See ?rsp_match_profile in the packaged respeciate
