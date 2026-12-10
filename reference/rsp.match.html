@@ -20,7 +20,7 @@ basis of similarity."><meta property="og:image" content="/logo.png"><!-- mathjax
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">respeciate</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.4.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.4.3</span>
       </span>
     </div>
 
@@ -107,7 +107,8 @@ the greater the required <code>rsp</code> and <code>ref</code> profile overlap, 
 better the matching confidence for paired cases but also the more likely
 that a sparse but relevant <code>ref</code> profile may be ignored. The default
 option, <code>c(6, 0.65)</code>, is 65% of the number of species in <code>rsp</code>
-or 6 if larger.</p></dd>
+or 6 if larger. (NB: min.n is forced to 3 if less to prevent ranking
+metrics being reported for matches with less than 3 pairings.)</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
